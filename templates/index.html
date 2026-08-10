@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Learning Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f5f5f5; }
+        .header { background: #1a73e8; color: white; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 24px; font-weight: 600; }
+        .nav { background: white; padding: 15px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .nav a { margin-right: 20px; color: #1a73e8; text-decoration: none; font-weight: 500; }
+        .nav a:hover { text-decoration: underline; }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-card h3 { color: #5f6368; font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+        .stat-card .number { font-size: 36px; font-weight: 600; color: #1a73e8; }
+        .section { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .section h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; color: #202124; }
+        .objective-item { padding: 15px; border-bottom: 1px solid #e8eaed; }
+        .objective-item:last-child { border-bottom: none; }
+        .objective-item h4 { color: #1a73e8; font-weight: 500; margin-bottom: 5px; }
+        .objective-item p { color: #5f6368; font-size: 14px; }
+        .empty { text-align: center; color: #5f6368; padding: 40px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎓 Research Learning Assistant</h1>
+    </div>
+    
+    <div class="nav">
+        <a href="/">Home</a>
+        <a href="/objectives">Learning Objectives</a>
+        <a href="/papers">Papers</a>
+        <a href="/collections">Collections</a>
+        <a href="/study-plans">Study Plans</a>
+    </div>
+    
+    <div class="container">
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Learning Objectives</h3>
+                <div class="number">{{ objectives_count }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Saved Papers</h3>
+                <div class="number">{{ papers_count }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Collections</h3>
+                <div class="number">{{ collections_count }}</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Recent Learning Objectives</h2>
+            {% if recent_objectives %}
+                {% for obj in recent_objectives %}
+                <div class="objective-item">
+                    <h4>{{ obj.title }}</h4>
+                    <p>{{ obj.description[:150] }}{% if obj.description|length > 150 %}...{% endif %}</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">No learning objectives yet. <a href="/objectives">Create one!</a></div>
+            {% endif %}
+        </div>
+        
+        <div class="section">
+            <h2>How It Works</h2>
+            <ol style="color: #5f6368; line-height: 1.8; padding-left: 20px;">
+                <li>Create a <strong>Learning Objective</strong> describing what you want to learn</li>
+                <li>Search and discover relevant research <strong>Papers</strong> using OpenAlex</li>
+                <li>Save papers into <strong>Collections</strong> organized by topic</li>
+                <li>Generate a personalized <strong>Study Plan</strong> with AI assistance</li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>

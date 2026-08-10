@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Papers - Research Learning Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; background: #f5f5f5; }
+        .header { background: #1a73e8; color: white; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 24px; font-weight: 600; }
+        .nav { background: white; padding: 15px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .nav a { margin-right: 20px; color: #1a73e8; text-decoration: none; font-weight: 500; }
+        .nav a:hover { text-decoration: underline; }
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .section { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .section h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; color: #202124; }
+        .btn { padding: 10px 20px; background: #1a73e8; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500; }
+        .btn:hover { background: #1557b0; }
+        .btn-small { padding: 6px 12px; font-size: 12px; }
+        .btn-success { background: #1e8e3e; }
+        .btn-success:hover { background: #188038; }
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-box input { flex: 1; padding: 10px; border: 1px solid #dadce0; border-radius: 4px; font-size: 14px; }
+        .paper-card { padding: 20px; border: 1px solid #e8eaed; border-radius: 8px; margin-bottom: 15px; }
+        .paper-card h3 { color: #202124; font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+        .paper-card .authors { color: #5f6368; font-size: 14px; margin-bottom: 5px; }
+        .paper-card .meta { color: #80868b; font-size: 12px; margin-bottom: 10px; }
+        .paper-card .abstract { color: #5f6368; font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
+        .paper-card .topics { margin: 10px 0; }
+        .topic-tag { display: inline-block; background: #e8f0fe; color: #1a73e8; padding: 4px 10px; border-radius: 12px; font-size: 12px; margin-right: 5px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎓 Research Learning Assistant</h1>
+    </div>
+    
+    <div class="nav">
+        <a href="/">Home</a>
+        <a href="/objectives">Learning Objectives</a>
+        <a href="/papers">Papers</a>
+        <a href="/collections">Collections</a>
+        <a href="/study-plans">Study Plans</a>
+    </div>
+    
+    <div class="container">
+        <div class="section">
+            <h2>Search Papers</h2>
+            <div class="search-box">
+                <input type="text" id="searchQuery" placeholder="Search research papers... (e.g., 'deep learning', 'neural networks')">
+                <button class="btn" onclick="searchPapers()">Search OpenAlex</button>
+            </div>
+            <div id="searchResults"></div>
+        </div>
+        
+        <div class="section">
+            <h2>Saved Papers ({{ papers|length }})</h2>
+            <div id="savedPapers">
+                {% if papers %}
+                    {% for paper in papers %}
+                    <div class="paper-card" id="paper-{{ paper.id }}">
+                        <h3>{{ paper.title }}</h3>
+                        <div class="authors">{{ paper.authors }}</div>
+                        <div class="meta">
+                            {% if paper.publication_year %}{{ paper.publication_year }} | {% endif %}
+                            Cited by: {{ paper.cited_by_count }}
+                            {% if paper.doi %} | DOI: {{ paper.doi }}{% endif %}
+                        </div>
+                        {% if paper.abstract %}
+                        <div class="abstract">{{ paper.abstract[:300] }}{% if paper.abstract|length > 300 %}...{% endif %}</div>
+                        {% endif %}
+                        {% if paper.topics %}
+                        <div class="topics">
+                            {% for topic in paper.topics.split(', ')[:5] %}
+                            <span class="topic-tag">{{ topic }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% if paper.url %}
+                        <a href="{{ paper.url }}" target="_blank" class="btn btn-small">View Paper</a>
+                        {% endif %}
+                        <button class="btn btn-small" style="background: #5f6368;" onclick="deletePaper({{ paper.id }})">Delete</button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="text-align: center; color: #5f6368; padding: 40px;">No saved papers yet. Search and save papers above!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        async function searchPapers() {
+            const query = document.getElementById('searchQuery').value;
+            if (!query) return;
+            
+            document.getElementById('searchResults').innerHTML = '<p style="color: #5f6368;">Searching OpenAlex...</p>';
+            
+            const response = await fetch('/papers/search', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query, limit: 20 })
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                displaySearchResults(data.results);
+            } else {
+                document.getElementById('searchResults').innerHTML = '<p style="color: #d93025;">Error searching papers</p>';
+            }
+        }
+        
+        function displaySearchResults(results) {
+            const container = document.getElementById('searchResults');
+            if (results.length === 0) {
+                container.innerHTML = '<p style="color: #5f6368;">No results found</p>';
+                return;
+            }
+            
+            let html = '<h3 style="margin: 20px 0 10px 0; color: #202124;">Search Results (' + results.length + ')</h3>';
+            results.forEach(paper => {
+                html += `
+                <div class="paper-card">
+                    <h3>${paper.title}</h3>
+                    <div class="authors">${paper.authors}</div>
+                    <div class="meta">
+                        ${paper.publication_year || 'N/A'} | Cited by: ${paper.cited_by_count || 0}
+                        ${paper.doi ? ' | DOI: ' + paper.doi : ''}
+                    </div>
+                    ${paper.abstract ? '<div class="abstract">' + paper.abstract.substring(0, 300) + '...</div>' : ''}
+                    ${paper.topics ? '<div class="topics">' + paper.topics.split(', ').slice(0, 5).map(t => '<span class="topic-tag">' + t + '</span>').join('') + '</div>' : ''}
+                    <button class="btn btn-small btn-success" onclick='savePaper(${JSON.stringify(paper)})'>Save Paper</button>
+                    ${paper.url ? '<a href="' + paper.url + '" target="_blank" class="btn btn-small">View Paper</a>' : ''}
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+        
+        async function savePaper(paper) {
+            const response = await fetch('/papers/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(paper)
+            });
+            
+            if (response.ok) {
+                alert('Paper saved successfully!');
+                location.reload();
+            } else {
+                alert('Error saving paper');
+            }
+        }
+        
+        async function deletePaper(id) {
+            if (!confirm('Remove this paper?')) return;
+            
+            const response = await fetch(`/papers/${id}/delete`, { method: 'POST' });
+            if (response.ok) {
+                document.getElementById(`paper-${id}`).remove();
+            } else {
+                alert('Error deleting paper');
+            }
+        }
+        
+        // Allow Enter key to trigger search
+        document.getElementById('searchQuery').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchPapers();
+        });
+    </script>
+</body>
+</html>
